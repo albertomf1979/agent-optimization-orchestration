@@ -42,9 +42,9 @@ Con `/agent-optimization-orchestration` en un proyecto:
    | `.claude/agents/reviewer.md` | Revisa el diff sin tocar nada (Sonnet) |
    | `.claude/agents/test-runner.md` | Pasa pruebas, lint y compilación (Haiku) |
    | `.claude/settings.json` | `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` como respaldo (se fusiona) |
-   | `docs/plan.md`, `docs/progress.md` | Plan y registro de progreso |
+   | `docs/plan.md`, `docs/progress.md` | Plan, con el Tipo de cada tarea, y registro de progreso |
    | `CLAUDE.md` | Una sección breve de «Modo de trabajo» |
-   | `.claude/commands/siguiente-tarea.md` | El comando diario |
+   | `.claude/commands/siguiente-tarea.md`, `tarea-rapida.md` | Los comandos del día a día |
 
 5. **Verifica** el frontmatter y te dice cómo comprobar que el enrutado de modelos funciona.
 
@@ -56,6 +56,22 @@ no desactiva servidores MCP: solo recomienda cuáles quitar.
 Toma la siguiente tarea pendiente de `docs/plan.md`, la delega en `implementer`, pasa
 `test-runner` y `reviewer` (con dos vueltas de corrección como máximo), actualiza
 `docs/progress.md` y **te propone el commit sin hacerlo**. Una tarea por invocación.
+
+### Cuándo no orquestar: `/tarea-rapida`
+
+Orquestar tiene un coste fijo: el hilo de Opus y el arranque en frío de cada subagente. Para una
+tarea pequeña y ya decidida sale más caro que hacerla directamente con Sonnet. Por eso cada tarea
+del plan lleva un **Tipo**, que se decide una sola vez al crear el plan:
+
+- **rápida:** está decidida, se sabe dónde tocar, afecta a unos 3 ficheros como máximo y se
+  verifica con un test o un comando. Por ejemplo, un bug ya localizado, un renombrado o un ajuste
+  de texto. Se hace con `/tarea-rapida N`: Sonnet, sin subagentes.
+- **orquestada:** todo lo demás. Va por `/siguiente-tarea`.
+
+Si `/siguiente-tarea` llega a una tarea rápida, no la orquesta: te pide `/clear` y
+`/tarea-rapida N`. El `/clear` evita que Sonnet tenga que releer sin caché el contexto que acumuló
+Opus. Si `/tarea-rapida` descubre que la tarea no era tan sencilla, la reclasifica como orquestada
+y te remite a `/siguiente-tarea`.
 
 ### Instalación
 
@@ -91,7 +107,7 @@ es/                       versión en español (en/ es idéntica, en inglés)
   SKILL.md                el flujo que sigue Claude Code
   templates/
     agents/               Explore, implementer, reviewer, test-runner
-    commands/             siguiente-tarea.md (en/: next-task.md)
+    commands/             siguiente-tarea.md, tarea-rapida.md (en/: next-task.md, quick-task.md)
     docs/                 plan.md, progress.md
     claude-md-section.md  la sección para CLAUDE.md
     settings-env.json     el modelo de respaldo de los subagentes
@@ -153,9 +169,9 @@ Run `/agent-optimization-orchestration` in a project:
    | `.claude/agents/reviewer.md` | Reviews the diff without touching anything (Sonnet) |
    | `.claude/agents/test-runner.md` | Runs tests, lint and build (Haiku) |
    | `.claude/settings.json` | `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` as fallback (merged) |
-   | `docs/plan.md`, `docs/progress.md` | Plan and progress log |
+   | `docs/plan.md`, `docs/progress.md` | Plan, with each task's Type, and progress log |
    | `CLAUDE.md` | A short "Way of working" section |
-   | `.claude/commands/next-task.md` | The daily command |
+   | `.claude/commands/next-task.md`, `quick-task.md` | The day-to-day commands |
 
 5. **Verifies** the frontmatter and tells you how to check that model routing works.
 
@@ -167,6 +183,22 @@ does not disable MCP servers: it only recommends which ones to remove.
 Takes the next pending task from `docs/plan.md`, delegates it to `implementer`, runs
 `test-runner` and `reviewer` (two correction rounds at most), updates `docs/progress.md` and
 **proposes the commit without making it**. One task per invocation.
+
+### When not to orchestrate: `/quick-task`
+
+Orchestrating has a fixed cost: the Opus thread and the cold start of every subagent. For a small,
+already decided task it costs more than doing it directly with Sonnet. That is why every task in
+the plan has a **Type**, decided once when the plan is created:
+
+- **quick:** it is decided, you know where to change things, it touches about 3 files at most and
+  a test or a command verifies it. For example, a bug already located, a rename or a text tweak.
+  It is done with `/quick-task N`: Sonnet, no subagents.
+- **orchestrated:** everything else. It goes through `/next-task`.
+
+If `/next-task` reaches a quick task, it does not orchestrate it: it asks you to run `/clear` and
+`/quick-task N`. The `/clear` saves Sonnet from re-reading, uncached, the context Opus built up.
+If `/quick-task` finds the task was not that simple, it reclassifies it as orchestrated and sends
+you to `/next-task`.
 
 ### Installation
 
@@ -202,7 +234,7 @@ en/                       English version (es/ is identical, in Spanish)
   SKILL.md                the workflow Claude Code follows
   templates/
     agents/               Explore, implementer, reviewer, test-runner
-    commands/             next-task.md (es/: siguiente-tarea.md)
+    commands/             next-task.md, quick-task.md (es/: siguiente-tarea.md, tarea-rapida.md)
     docs/                 plan.md, progress.md
     claude-md-section.md  the CLAUDE.md section
     settings-env.json     the subagents' fallback model

@@ -12,4 +12,6 @@ Opus decides, Sonnet executes, Haiku searches and checks.
 - State lives in files: `docs/plan.md` (what to do) and `docs/progress.md` (what is done and what
   is left). They are updated when each task closes; the chat history does not count.
 - To move forward: `/next-task`.
+- Quick tasks (decided, located, ≤3 files, verifiable): `/quick-task` with Sonnet, no
+  subagents.
 - Agent teams only for truly independent parallel work: they multiply consumption.

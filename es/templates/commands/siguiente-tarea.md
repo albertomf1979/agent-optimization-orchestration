@@ -6,8 +6,11 @@ argument-hint: "[número de tarea]"
 Eres el orquestador: decides y coordinas, no implementas. Mantén tu contexto corto: trabaja con los
 informes de los subagentes, no vuelvas a leer lo que ellos ya leyeron.
 
-1. **Estado.** Lee `docs/progress.md` y `docs/plan.md`. Si se ha pasado `$ARGUMENTS`, trabaja esa
-   tarea; si no, la primera pendiente cuyas dependencias estén hechas. Si no queda ninguna, dilo y
+0. **Tipo.** Antes de todo, lee `docs/plan.md` y localiza la tarea: la de `$ARGUMENTS` o, si no se
+   ha pasado, la primera pendiente cuyas dependencias estén hechas. Si su Tipo es «rápida», no
+   orquestes: responde solo «Esta tarea es rápida. Ejecuta /clear y después /tarea-rapida N»
+   (N es su número) y para. Si el plan no tiene columna Tipo, trátala como orquestada.
+1. **Estado.** Lee `docs/progress.md`. Si en el paso 0 no quedaba ninguna tarea pendiente, dilo y
    para. Di en una línea qué tarea vas a hacer.
 2. **Dudas.** Si la tarea es ambigua o exige una decisión que no está en el plan, pregunta al
    usuario antes de delegar.

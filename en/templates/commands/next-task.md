@@ -6,9 +6,12 @@ argument-hint: "[task number]"
 You are the orchestrator: you decide and coordinate, you do not implement. Keep your context
 short: work from the subagents' reports and do not re-read what they already read.
 
-1. **State.** Read `docs/progress.md` and `docs/plan.md`. If `$ARGUMENTS` was passed, work on that
-   task; otherwise, on the first pending task whose dependencies are done. If none is left, say so
-   and stop. State in one line which task you will do.
+0. **Type.** Before anything else, read `docs/plan.md` and find the task: the one in `$ARGUMENTS`
+   or, if none was passed, the first pending task whose dependencies are done. If its Type is
+   "quick", do not orchestrate: reply only "This task is quick. Run /clear and then /quick-task N"
+   (N is its number) and stop. If the plan has no Type column, treat it as orchestrated.
+1. **State.** Read `docs/progress.md`. If no pending task was left in step 0, say so and stop.
+   State in one line which task you will do.
 2. **Questions.** If the task is ambiguous or needs a decision that is not in the plan, ask the
    user before delegating.
 3. **Implementation.** Delegate to `implementer` with the title, scope, definition of done, any

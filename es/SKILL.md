@@ -17,6 +17,23 @@ Responde siempre en español.
 
 Las plantillas están en `${CLAUDE_SKILL_DIR}/templates/`. Léelas solo cuando vayas a escribir el fichero correspondiente.
 
+## Regla de decisión: cuándo NO orquestar
+
+Orquestar tiene un coste fijo: el hilo de Opus y el arranque en frío de cada subagente. En una tarea pequeña y ya decidida cuesta más que hacerla directamente con Sonnet.
+
+Una tarea es **rápida** si cumple las cuatro condiciones:
+
+- **(a) Está decidida:** no quedan decisiones de diseño ni de arquitectura pendientes.
+- **(b) Está localizada:** se sabe dónde tocar sin explorar el código.
+- **(c) Es pequeña:** afecta a unos 3 ficheros como máximo.
+- **(d) Es verificable:** se comprueba con un test, un comando o una comprobación concreta.
+
+Ejemplos: un bug ya localizado, un renombrado, un script ya especificado, un ajuste de texto o de estilo.
+
+Tarea rápida → `/tarea-rapida`. Si falla alguna condición, la tarea es **orquestada** → `/siguiente-tarea`.
+
+La clasificación se hace una sola vez, al crear el plan (paso 3.4), para no pagar a Opus por reclasificar en cada ejecución. Solo cambia si `/tarea-rapida` descubre que la tarea no cumple la regla: entonces la marca como orquestada.
+
 ## 0. Detectar el modo
 
 Si el usuario ha pasado argumento (`$ARGUMENTS` = `nuevo` o `en-curso`), úsalo. Si no, compruébalo:
@@ -64,15 +81,16 @@ No escribas nada hasta que el usuario confirme. Reglas:
 | 3.3 Modelo de respaldo | fusionar en `.claude/settings.json` | `templates/settings-env.json` |
 | 3.4 Estado en disco | `docs/plan.md`, `docs/progress.md` | `templates/docs/` |
 | 3.5 Modo de trabajo | añadir sección a `CLAUDE.md` | `templates/claude-md-section.md` |
-| 3.6 Comando diario | `.claude/commands/siguiente-tarea.md` | `templates/commands/siguiente-tarea.md` |
+| 3.6 Comandos diarios | `.claude/commands/siguiente-tarea.md`, `tarea-rapida.md` | `templates/commands/` |
 
 Notas por paso:
 
 - **3.1:** la plantilla lleva `omitClaudeMd: true`. El Explore integrado no carga CLAUDE.md; el sustituto tampoco debe cargarlo o se come parte del ahorro.
 - **3.2:** adapta `tools` y los comandos de test al stack detectado (`package.json`, `pyproject.toml`, `wrangler.toml`, `netlify.toml`…). Sustituye los marcadores `{{…}}` de las plantillas; si un comando no aplica, borra su línea.
 - **3.3:** si el usuario lo prefiere global, fusiona en `~/.claude/settings.json`; si lo quiere solo para él y no para el resto del equipo, en `.claude/settings.local.json`.
-- **3.4 Modo A:** crea el plan con tareas numeradas a partir de lo que cuente el usuario (pregúntale el objetivo si no lo ha dicho). Cada tarea: título, alcance en una frase y criterio de hecho.
+- **3.4 Modo A:** crea el plan con tareas numeradas a partir de lo que cuente el usuario (pregúntale el objetivo si no lo ha dicho). Cada tarea: título, alcance en una frase, criterio de hecho y Tipo.
 - **3.4 Modo B:** reconstruye el plan desde el estado real: `git log` reciente, `grep -rn "TODO\|FIXME"`, issues abiertas si hay `gh`, y lo que diga el usuario. Marca como hecho lo ya hecho. Pide que valide el plan antes de seguir.
+- **3.4 (ambos modos):** clasifica cada tarea pendiente como `rápida` u `orquestada` según la regla de decisión y anótalo en la columna Tipo. Es la única vez que se clasifica.
 - **3.5:** si CLAUDE.md supera ~2.500 tokens, propón mover las secciones de referencia (convenciones detalladas, documentación de API) a `docs/` y dejar en CLAUDE.md solo un enlace a cada una. Añade la sección sin ampliarla: se carga en cada turno y en cada subagente.
 
 ## 4. Verificación y cierre
@@ -83,6 +101,7 @@ Notas por paso:
   - `/agents` para ver los agentes cargados y sus modelos.
   - `/context` al inicio de la siguiente sesión, para comparar con el diagnóstico.
   - En la primera sesión con `/siguiente-tarea`, revisar el uso por modelo: `/tasks` muestra el modelo de cada subagente mientras corre. Si Opus sigue concentrando casi todo, el enrutado no se aplica. Revisa por este orden: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, la lista `availableModels`, la versión de Claude Code (antes de la 2.1.251 la variable de entorno iba primero) y el orden de prioridad actual: override en la invocación > `model` del frontmatter > `CLAUDE_CODE_SUBAGENT_MODEL` > modelo de la sesión.
+  - Prueba A/B, midiendo cada sesión con `/usage`: compara una tarea hecha como antes (una sola sesión larga) con otra parecida hecha con `/siguiente-tarea`. Compara también una tarea rápida hecha con `/tarea-rapida` frente a otra parecida hecha con `/siguiente-tarea`. Si `/tarea-rapida` no sale más barata, revisa la regla de decisión.
 - Recuerda que los agent teams multiplican el consumo (~7x cuando los compañeros trabajan en modo plan). Solo para trabajo paralelo realmente independiente.
 
 Cierra con un resumen: ficheros creados o modificados, las 3 mejoras aplicadas y la mejora pendiente más relevante (normalmente, desactivar MCP que no se usan).
